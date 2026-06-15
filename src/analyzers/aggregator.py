@@ -8,6 +8,7 @@ from collections import defaultdict
 from src.collectors import supabase, csv_collector
 from src.analyzers.metrics import compute_daily_metrics, compute_weekly_trend, DailyMetrics
 from src.analyzers.anomaly_detector import detect_anomalies
+from src.analyzers.session_funnel import analyze_session_funnel
 import config
 
 
@@ -82,6 +83,13 @@ def aggregate_daily_data(
 
         current += timedelta(days=1)
 
+    # === Session 漏斗分析（修正完成率/重玩率/时长）===
+    funnel = analyze_session_funnel(
+        csv_dir,
+        start_date=start_date.isoformat(),
+        end_date=end_date.isoformat(),
+    )
+
     # 用 Supabase 全量查询获得跨天去重的玩家数
     all_plays_range = supabase.fetch_plays_date_range(start_date, end_date)
     all_client_ids = set(r.get("client_id") for r in all_plays_range if r.get("client_id"))
@@ -92,6 +100,10 @@ def aggregate_daily_data(
     unique_players = len(all_client_ids)
     new_player_count = sum(1 for p in all_playthroughs if p == 1)
     replay_player_count = unique_players - new_player_count
+
+    # 企业匹配度 / 人性残余（来自 Supabase）
+    em_vals = [r["enterprise_match"] for r in all_plays_range if r.get("enterprise_match") is not None]
+    hr_vals = [r["human_remainder"] for r in all_plays_range if r.get("human_remainder") is not None]
 
     # 聚合 totals（网站数据仍从每日累加）
     total_pv = sum(m.pv for m in daily_metrics_list)
@@ -138,19 +150,23 @@ def aggregate_daily_data(
     avg_duration = total_duration / total_visits if total_visits > 0 else 0
 
     # 构建一个"聚合 DailyMetrics"（兼容现有接口）
+    # 完成率/重玩率/时长 使用 session funnel 修正值
     aggregated = DailyMetrics(
         date=f"{start_date.isoformat()} ~ {end_date.isoformat()}",
         pv=total_pv,
         uv=total_uv,
-        visits=total_visits,
-        avg_duration_sec=round(avg_duration, 1),
-        total_plays=total_plays,
+        visits=funnel["total_game_starts"],  # visits 改为 game_start 数（更有意义）
+        avg_duration_sec=funnel["avg_duration_sec_median"],  # 中位数！不是均值
+        bounce_rate=funnel["bounce_rate"],  # bounce = 点开就退的 session 比例
+        total_plays=funnel["completed_sessions"],  # 完成 session 数
         unique_players=unique_players,
         new_players=new_player_count,
         replay_players=replay_player_count,
-        replay_rate=round(replay_player_count / max(unique_players, 1), 3),
-        clear_count=total_clears,
-        clear_rate=round(total_clears / total_plays, 3) if total_plays > 0 else 0,
+        replay_rate=funnel["replay_rate"],  # restart_clicked / summary_reached
+        clear_count=funnel["completed_sessions"],
+        clear_rate=funnel["completion_rate"],  # summary_reached / game_started
+        avg_enterprise_match=round(sum(em_vals) / len(em_vals), 1) if em_vals else None,
+        avg_human_remainder=round(sum(hr_vals) / len(hr_vals), 1) if hr_vals else None,
         ending_distribution=dict(merged_endings),
         tags_distribution=dict(merged_tags),
     )
@@ -180,4 +196,5 @@ def aggregate_daily_data(
         "aggregated_game_events": aggregated_game_events,
         "daily_metrics": daily_metrics_list,
         "daily_game_events": daily_game_events_list,
+        "session_funnel": funnel,  # 新增：session 级漏斗数据
     }

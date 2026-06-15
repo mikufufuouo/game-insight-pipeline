@@ -50,6 +50,10 @@ def build_raw_report(
         arrow = "↑" if val > 0 else "↓" if val < 0 else "→"
         return f"{arrow} {abs(val):.1f}%"
 
+    # 时长显示（session funnel 中位数）
+    dur_sec = m.avg_duration_sec
+    dur_display = f"{int(dur_sec // 60)}m{int(dur_sec % 60):02d}s" if dur_sec >= 60 else f"{dur_sec:.0f}s"
+
     lines = [
         f"# 📊 重新做人 · 日报 {m.date}",
         "",
@@ -57,17 +61,23 @@ def build_raw_report(
         "",
         "## 一、核心指标",
         "",
-        "| 指标 | 今日 | 环比 |",
+        "| 指标 | 今日 | 说明 |",
         "|------|------|------|",
-        f"| PV | {m.pv} | {_change_str(m.pv_change_pct)} |",
-        f"| UV（独立访客）| {m.uv} | {_change_str(m.uv_change_pct)} |",
-        f"| 平均时长 | {m.avg_duration_display} | {_change_str(m.avg_duration_change_pct)} |",
-        f"| 跳出率 | {m.bounce_rate:.1%} | {_change_str(m.bounce_rate_change_pct)} |",
-        f"| 游戏总局数 | {m.total_plays} | — |",
-        f"| 独立玩家数 | {m.unique_players} | — |",
-        f"| 新玩家 / 重玩 | {m.new_players} / {m.replay_players} | — |",
-        f"| 通关率 | {m.clear_rate:.1%} | — |",
-        f"| 重玩率 | {m.replay_rate:.1%} | — |",
+        f"| PV | {m.pv} | 页面浏览总量 |",
+        f"| UV（独立访客）| {m.uv} | Supabase 独立玩家（跨天去重）|",
+        f"| 平均时长 | {dur_display} | 中位数（first_round→summary）|",
+        f"| 跳出率 | {m.bounce_rate:.1%} | 点开就退 / 总游戏开始 |",
+        "",
+        "### 游戏漏斗（Session 级）",
+        "",
+        "| 指标 | 数值 | 说明 |",
+        "|------|------|------|",
+        f"| 游戏开始 | {m.visits} 次 | game_started 事件数 |",
+        f"| 完成 | {m.total_plays} 次 | summary_reached 事件数 |",
+        f"| 完成率 | {m.clear_rate:.1%} | summary / game_started |",
+        f"| 重玩率 | {m.replay_rate:.1%} | restart_clicked / summary |",
+        f"| 独立玩家 (Supabase) | {m.unique_players} 人 | 跨天去重 |",
+        f"| 新玩家 / 重玩 | {m.new_players} / {m.replay_players} | playthrough=1 / >1 |",
         "",
         "## 二、异常检测",
         "",

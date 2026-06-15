@@ -70,16 +70,25 @@ def _build_context(
 
 ### 网站流量（Umami CSV 导出）
 - PV: {metrics.pv}（环比 {_change_str(metrics.pv_change_pct)}）
-- UV: {metrics.uv}（环比 {_change_str(metrics.uv_change_pct)}）
-- 平均时长: {metrics.avg_duration_display}（环比 {_change_str(metrics.avg_duration_change_pct)}）
+- UV (Supabase 跨天去重): {metrics.uv}（环比 {_change_str(metrics.uv_change_pct)}）
+
+### 游戏漏斗（Session 级别，基于 Umami 事件）
+> 指标算法说明：
+> - 完成率 = summary_reached / game_started（过滤了"点开就退"的 session）
+> - 重玩率 = restart_clicked / summary_reached
+> - 时长 = first_round → summary 时间差的中位数（排除 landing page 浏览时间）
+> - 跳出率 = 有 game_started 但无任何 round_complete 的 session 占比
+
+- 游戏开始 (sessions): {metrics.visits}
+- 完成 (sessions): {metrics.total_plays}
+- 完成率: {metrics.clear_rate:.1%}
+- 重玩率: {metrics.replay_rate:.1%}
 - 跳出率: {metrics.bounce_rate:.1%}
+- 平均时长 (中位数): {metrics.avg_duration_display}
 
 ### 游戏行为（Supabase）
-- 总局数: {metrics.total_plays}
-- 独立玩家: {metrics.unique_players}
-- 新玩家: {metrics.new_players} / 重玩: {metrics.replay_players}
-- 通关率: {metrics.clear_rate:.1%}（{metrics.clear_count}/{metrics.total_plays}）
-- 重玩率: {metrics.replay_rate:.1%}
+- 独立玩家 (跨天去重): {metrics.unique_players}
+- 新玩家 (playthrough=1): {metrics.new_players} / 重玩 (playthrough>1): {metrics.replay_players}
 - 平均企业匹配度: {metrics.avg_enterprise_match if metrics.avg_enterprise_match is not None else '无数据'}
 - 平均人性残余: {metrics.avg_human_remainder if metrics.avg_human_remainder is not None else '无数据'}
 
