@@ -49,12 +49,29 @@ def _parse_web_events(data_dir: str | Path) -> list[dict]:
     return _parse_csv(path)
 
 
+# 非重新做人页面——鼠鼠快跑等其他游戏、非游戏页面的 PV 污染
+_NON_CHONGXIN_URL_PREFIXES = [
+    "/shushu/",
+    "/html/17862010/",   # 鼠鼠快跑 itch.io
+]
+
+def _is_chongxin_page(row: dict) -> bool:
+    """判断一个 PV 行是否属于重新做人页面"""
+    url = row.get("url_path", "").strip()
+    for prefix in _NON_CHONGXIN_URL_PREFIXES:
+        if url.startswith(prefix):
+            return False
+    return True
+
+
 def collect_web_daily(data_dir: str | Path, target_date: date) -> dict:
     """
-    从 website_event.csv 提取单日 Web 分析数据
+    从 website_event.csv 提取单日 Web 分析数据（仅重新做人页面）
     返回与 umami.collect_daily_umami 相同结构的 dict
     """
     all_rows = _parse_web_events(data_dir)
+    # 过滤非重新做人页面（鼠鼠快跑等）
+    all_rows = [r for r in all_rows if _is_chongxin_page(r)]
     today_rows = _filter_by_date(all_rows, target_date)
 
     if not today_rows:
