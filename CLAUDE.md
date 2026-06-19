@@ -40,7 +40,7 @@ python main.py --csv-dir "桌面路径"                 # 新 CSV 数据
 
 ## 指标算法（用户指定，不要改）
 
-- 完成率 = `summary_reached / game_started` session 数
+- 完成率 = `summary_reached / engaged_sessions`（分母排除"点开但零 round"的人——他们和只浏览无区别）
 - 重玩率 = `restart_clicked / summary_reached`
 - 时长 = `first_round → summary` 中位数
 - 跳出率 = game_started 但零 round 的 session 占比

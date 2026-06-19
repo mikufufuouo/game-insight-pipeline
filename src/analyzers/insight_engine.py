@@ -74,7 +74,7 @@ def _build_context(
 
 ### 游戏漏斗（Session 级别，基于 Umami 事件）
 > 指标算法说明：
-> - 完成率 = summary_reached / game_started（过滤了"点开就退"的 session）
+> - 完成率 = summary_reached / engaged_sessions（分母排除"点开但零 round"的人，他们和只浏览无区别）
 > - 重玩率 = restart_clicked / summary_reached
 > - 时长 = first_round → summary 时间差的中位数（排除 landing page 浏览时间）
 > - 跳出率 = 有 game_started 但无任何 round_complete 的 session 占比

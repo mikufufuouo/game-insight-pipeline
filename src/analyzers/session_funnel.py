@@ -204,7 +204,8 @@ def analyze_session_funnel(
         "engaged_sessions": engaged_sessions,
         "completed_sessions": completed_sessions,
         "bounced_sessions": bounced_sessions,
-        "completion_rate": round(completed_sessions / total_game_starts, 3) if total_game_starts > 0 else 0,
+        # 完成率分母 = engaged（≥1 round），排除"点开就退"的人（他们和只浏览没区别）
+        "completion_rate": round(completed_sessions / engaged_sessions, 3) if engaged_sessions > 0 else 0,
         "bounce_rate": round(bounced_sessions / total_game_starts, 3) if total_game_starts > 0 else 0,
         "restart_events": total_restarts,
         "replay_rate": round(total_restarts / completed_sessions, 3) if completed_sessions > 0 else 0,
@@ -217,7 +218,7 @@ def analyze_session_funnel(
                 "game_starts": d["game_starts"],
                 "engaged": d["engaged"],
                 "completed": d["completed"],
-                "completion_rate": round(d["completed"] / d["game_starts"], 3) if d["game_starts"] > 0 else 0,
+                "completion_rate": round(d["completed"] / d["engaged"], 3) if d.get("engaged", 0) > 0 else 0,
                 "restarts": d["restarts"],
                 "avg_duration_sec": round(sum(d["durations"]) / len(d["durations"]), 1) if d["durations"] else 0,
             }
